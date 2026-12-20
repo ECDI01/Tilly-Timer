@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, F, Num } from '@/components/ui';
 import { useNow, useStore } from '@/lib/store';
@@ -68,7 +69,7 @@ export default function Detail() {
         </View>
 
         <View style={{ alignItems: 'center', gap: 2 }}>
-          <Num style={{ color: fg, fontSize: 116, lineHeight: 116 }}>{p.days}</Num>
+          <Num fit style={{ color: fg, fontSize: 116, lineHeight: 116 }}>{p.days}</Num>
           <Text style={{ color: fg, opacity: 0.92, fontSize: 20, fontFamily: F.semibold }}>{daysLabel}</Text>
         </View>
 

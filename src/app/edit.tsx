@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateTimeField } from '@/components/DateTimeField';
 import { Card, F, LockIcon, Num, Row, SectionLabel, T, Toggle, TrashIcon } from '@/components/ui';
@@ -48,11 +49,11 @@ export default function Edit() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingTop: Platform.OS === 'ios' ? 12 : insets.top + 8, paddingHorizontal: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
-          <T style={{ color: c.sub, fontFamily: F.medium }}>Cancel</T>
+          <T numberOfLines={1} style={{ color: c.sub, fontFamily: F.medium }}>Cancel</T>
         </Pressable>
-        <T style={{ fontSize: 17, fontFamily: F.bold }}>{existing ? 'Edit countdown' : 'New countdown'}</T>
+        <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, textAlign: 'center', fontSize: 17, fontFamily: F.bold, marginHorizontal: 6 }}>{existing ? 'Edit countdown' : 'New countdown'}</T>
         <Pressable accessibilityRole="button" onPress={save} style={{ minHeight: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: c.primaryBg, justifyContent: 'center' }}>
-          <Text style={{ color: c.primaryFg, fontFamily: F.bold, fontSize: 15 }}>Save</Text>
+          <Text numberOfLines={1} style={{ color: c.primaryFg, fontFamily: F.bold, fontSize: 15 }}>Save</Text>
         </Pressable>
       </View>
 
@@ -61,8 +62,8 @@ export default function Edit() {
         <View style={{ borderRadius: 24, backgroundColor: accent, paddingVertical: 18, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Text style={{ fontSize: 30 }}>{draft.emoji}</Text>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text numberOfLines={1} style={{ color: previewFg, fontFamily: F.semibold, fontSize: 17 }}>{draft.name.trim() || 'Your countdown'}</Text>
-            <Text style={{ color: previewFg, opacity: 0.85, fontSize: 13, fontFamily: F.regular }}>{di.dateLabel}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: previewFg, fontFamily: F.semibold, fontSize: 17 }}>{draft.name.trim() || 'Your countdown'}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: previewFg, opacity: 0.85, fontSize: 13, fontFamily: F.regular }}>{di.dateLabel}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Num style={{ color: previewFg, fontSize: 38, lineHeight: 42 }}>{di.big}</Num>
@@ -140,9 +141,8 @@ export default function Edit() {
                   onPress={() => (locked ? paywall('Unlock all 15 colour themes with Pro.') : set('theme', t.id))}
                   style={{ width: '19%', padding: 2, borderRadius: 19, borderWidth: 2, borderColor: on ? c.text : 'transparent' }}
                 >
-                  <View style={{ height: 54, borderRadius: 15, backgroundColor: t.hex, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 }}>
-                    {locked && <LockIcon color={fg} size={14} />}
-                    <Text numberOfLines={2} style={{ color: fg, fontSize: 11, lineHeight: 13, fontFamily: F.semibold, textAlign: 'center' }}>{t.name}</Text>
+                  <View style={{ height: 54, borderRadius: 15, backgroundColor: t.hex, alignItems: 'center', justifyContent: 'center' }}>
+                    {locked && <LockIcon color={fg} size={18} />}
                   </View>
                 </Pressable>
               );

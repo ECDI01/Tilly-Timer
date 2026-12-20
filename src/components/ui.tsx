@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { GOLD, GOLD_TEXT } from '@/lib/themes';
 import { useStore } from '@/lib/store';
@@ -12,19 +13,19 @@ export const F = {
   bold: 'Inter_700Bold',
 };
 
-export function T({ style, children, numberOfLines }: { style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number }) {
+export function T({ style, children, numberOfLines, adjustsFontSizeToFit, minimumFontScale }: { style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number; adjustsFontSizeToFit?: boolean; minimumFontScale?: number }) {
   const { c } = useStore();
   return (
-    <Text numberOfLines={numberOfLines} style={[{ color: c.text, fontFamily: F.regular, fontSize: 16 }, style]}>
+    <Text numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} minimumFontScale={minimumFontScale} style={[{ color: c.text, fontFamily: F.regular, fontSize: 16 }, style]}>
       {children}
     </Text>
   );
 }
 
-export function Num({ style, children }: { style?: StyleProp<TextStyle>; children: ReactNode }) {
+export function Num({ style, children, fit }: { style?: StyleProp<TextStyle>; children: ReactNode; fit?: boolean }) {
   const { c } = useStore();
   return (
-    <Text style={[{ color: c.text, fontFamily: F.num, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }, style]}>{children}</Text>
+    <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} minimumFontScale={0.5} style={[{ color: c.text, fontFamily: F.num, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }, style]}>{children}</Text>
   );
 }
 

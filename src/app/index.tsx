@@ -1,5 +1,6 @@
 import { Redirect, router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronIcon, F, GearIcon, IconButton, Num, PlusIcon, ProBadge, T } from '@/components/ui';
 import { useNow, useStore } from '@/lib/store';

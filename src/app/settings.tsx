@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, Card, CheckIcon, ChevronIcon, F, IconButton, ProBadge, Row, SectionLabel, ShieldIcon, T, Toggle } from '@/components/ui';
 import { useStore } from '@/lib/store';

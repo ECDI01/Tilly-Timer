@@ -1,5 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { Platform, Pressable, Text, TextInput } from 'react-native';
+import { Platform, Pressable } from 'react-native';
+import { Text, TextInput } from './Text';
 import { F } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { fmtTime, hhmm, isoDate, parseLocal } from '@/lib/time';
