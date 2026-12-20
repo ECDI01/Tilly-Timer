@@ -1,8 +1,9 @@
 import { Redirect, router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ImageBackground, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronIcon, F, GearIcon, IconButton, Num, PlusIcon, ProBadge, T } from '@/components/ui';
+import { AlarmIcon, ChevronIcon, F, GearIcon, IconButton, Num, PlusIcon, ProBadge, T, WidgetIcon } from '@/components/ui';
+import { alarmsSupported } from '@/lib/alarms';
 import { useNow, useStore } from '@/lib/store';
 import { FREE_COUNTDOWN_LIMIT, themeFg, themeHex } from '@/lib/themes';
 import { sortCountdowns } from '@/lib/time';
@@ -30,6 +31,14 @@ export default function ListScreen() {
       <View style={{ paddingHorizontal: 20, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T numberOfLines={1} style={{ flex: 1, fontSize: 14, fontFamily: F.semibold, color: c.sub }}>{todayLabel}</T>
+          {alarmsSupported && (
+            <IconButton label="Alarms" onPress={() => router.push('/alarms')}>
+              <AlarmIcon color={c.text} />
+            </IconButton>
+          )}
+          <IconButton label="Widgets" onPress={() => router.push('/widgets')}>
+            <WidgetIcon color={c.text} />
+          </IconButton>
           <IconButton label="Settings" onPress={() => router.push('/settings')}>
             <GearIcon color={c.text} />
           </IconButton>
@@ -54,7 +63,7 @@ export default function ListScreen() {
         )}
 
         {rows.map(({ cd, i }) => {
-          const fg = themeFg(cd.theme);
+          const fg = cd.photo ? '#FFFFFF' : themeFg(cd.theme);
           return (
             <Pressable
               key={cd.id}
@@ -62,11 +71,16 @@ export default function ListScreen() {
               accessibilityLabel={`${cd.name}, ${i.big} ${i.unit}`}
               onPress={() => router.push({ pathname: '/detail/[id]', params: { id: cd.id } })}
               style={({ pressed }) => ({
-                minHeight: 92, borderRadius: 24, backgroundColor: themeHex(cd.theme), padding: 16,
+                minHeight: 92, borderRadius: 24, backgroundColor: themeHex(cd.theme), padding: 16, overflow: 'hidden',
                 flexDirection: 'row', alignItems: 'center', gap: 12,
                 opacity: (i.dd < 0 && !cd.since ? 0.6 : 1) * (pressed ? 0.9 : 1),
               })}
             >
+              {!!cd.photo && (
+                <ImageBackground source={{ uri: cd.photo }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+                  <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)' }} />
+                </ImageBackground>
+              )}
               <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: 26 }}>{cd.emoji}</Text>
               </View>

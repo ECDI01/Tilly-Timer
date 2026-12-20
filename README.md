@@ -5,16 +5,15 @@ Made by East Coast Digital Industries Pty Ltd.
 
 ## Where we're up to
 
-| Stage | What | Status |
-| --- | --- | --- |
-| 1 | Project setup, app icon, splash screen | Done |
-| 2 | Countdown list, add/edit/delete, detail with live ticker, welcome screens, settings, paywall (no real payments yet) | Done, ready to test |
-| 3 | Notifications (on the day and the day before) | Next |
-| 4 | Home Screen widgets | |
-| 5 | Real purchases with RevenueCat | |
-| 6 | Polish, alternative app icons | |
+All features are built for Android: countdowns, reminders, alarm clock (10 sounds, your own song, snooze, sleep mode),
+Home Screen widgets (small, medium, large), photo backgrounds, extra app icons, and the Pro paywall.
 
-Settings has a **"Pretend I have Pro"** switch so you can test both versions. It will be removed before launch.
+**Download the Android app:** [latest release](../../releases/latest). GitHub builds a new one every time the code changes.
+
+Payments run in **test mode** until RevenueCat keys are added to `app.json` (`extra.revenueCat`). In test mode,
+Settings shows a "Pretend I have Pro" switch and buying Pro takes no money.
+
+iPhone: the code is iPhone-ready, but alarms (AlarmKit) and widgets (WidgetKit) need the Apple Developer account first.
 
 ## Try it on your phone (Expo Go)
 

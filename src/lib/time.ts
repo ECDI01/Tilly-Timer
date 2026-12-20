@@ -8,7 +8,54 @@ export type Countdown = {
   repeat: boolean; // repeat every year
   since: boolean; // count "days since" once passed
   createdAt: number;
+  rDay: string; // reminder time on the day (Pro can change it)
+  rBefore: string; // reminder time the day before
+  rWeek: boolean; // Pro: also remind one week before
+  photo: string | null; // Pro: photo background (file address on this phone)
 };
+
+export type Alarm = {
+  id: string;
+  time: string; // HH:MM
+  label: string;
+  days: number[]; // 0 = Sunday ... 6 = Saturday. Empty = once.
+  on: boolean;
+  sound: string; // sound id, or 'song'
+  snooze: boolean;
+};
+
+export function daysText(days: number[]) {
+  const d = days.slice().sort();
+  if (!d.length) return 'Once';
+  if (d.length === 7) return 'Every day';
+  if (d.join() === '1,2,3,4,5') return 'Weekdays';
+  if (d.join() === '0,6') return 'Weekends';
+  const n = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(x)).map((x) => n[x]).join(', ');
+}
+
+export function ampm(t: string) {
+  const [h, m] = (t || '00:00').split(':').map(Number);
+  return { time: `${h % 12 === 0 ? 12 : h % 12}:${pad(m)}`, ampm: h >= 12 ? 'pm' : 'am' };
+}
+
+/** When the next switched-on alarm rings. */
+export function nextAlarm(alarms: Alarm[], now: number) {
+  let best: { a: Alarm; at: Date } | null = null;
+  for (const a of alarms.filter((x) => x.on)) {
+    const [h, m] = a.time.split(':').map(Number);
+    for (let i = 0; i < 8; i++) {
+      const d = new Date(now);
+      d.setDate(d.getDate() + i);
+      d.setHours(h, m, 0, 0);
+      if (d.getTime() > now && (!a.days.length || a.days.includes(d.getDay()))) {
+        if (!best || d < best.at) best = { a, at: d };
+        break;
+      }
+    }
+  }
+  return best;
+}
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -77,4 +124,12 @@ export function sortCountdowns(items: Countdown[], now: number) {
   const up = list.filter((x) => x.i.dd >= 0).sort((a, b) => (a.i.t?.getTime() ?? 0) - (b.i.t?.getTime() ?? 0));
   const past = list.filter((x) => x.i.dd < 0).sort((a, b) => (b.i.t?.getTime() ?? 0) - (a.i.t?.getTime() ?? 0));
   return up.concat(past);
+}
+
+/** "2 h 5 min" */
+export function inText(ms: number) {
+  const mins = Math.max(1, Math.round(ms / 60000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return (h ? h + ' h ' : '') + m + ' min';
 }

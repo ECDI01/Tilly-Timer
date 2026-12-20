@@ -4,14 +4,16 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } fr
 import { Text, TextInput } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateTimeField } from '@/components/DateTimeField';
-import { Card, F, LockIcon, Num, Row, SectionLabel, T, Toggle, TrashIcon } from '@/components/ui';
+import { Card, ChevronIcon, F, LockIcon, Num, ProBadge, Row, SectionLabel, T, Toggle, TrashIcon } from '@/components/ui';
+import { deletePhoto, pickPhoto } from '@/lib/files';
+import { askReminderPermission } from '@/lib/reminders';
 import { newId, useNow, useStore } from '@/lib/store';
 import { EMOJIS, THEMES, themeFg, themeHex } from '@/lib/themes';
 import { info, isoDate, type Countdown } from '@/lib/time';
 
 export default function Edit() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { items, pro, c, saveCountdown, deleteCountdown } = useStore();
+  const { items, pro, c, settings, saveCountdown, deleteCountdown } = useStore();
   const insets = useSafeAreaInsets();
   const now = useNow(60000);
   const existing = id ? items.find((x) => x.id === id) : undefined;
@@ -20,7 +22,10 @@ export default function Edit() {
     if (existing) return { ...existing };
     const d30 = new Date();
     d30.setDate(d30.getDate() + 30);
-    return { id: newId(), name: '', emoji: '🎉', date: isoDate(d30), time: '', theme: 'red', repeat: false, since: true, createdAt: Date.now() };
+    return {
+      id: newId(), name: '', emoji: '🎉', date: isoDate(d30), time: '', theme: 'red', repeat: false, since: true, createdAt: Date.now(),
+      rDay: settings.remindDefault, rBefore: settings.remindDefault, rWeek: false, photo: null,
+    };
   });
   const [confirmDel, setConfirmDel] = useState(false);
   const set = <K extends keyof Countdown>(k: K, v: Countdown[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -33,6 +38,7 @@ export default function Edit() {
     if (!draft.name.trim()) return Alert.alert('Give your countdown a name first');
     if (!draft.date) return Alert.alert('Pick a date first');
     saveCountdown({ ...draft, name: draft.name.trim() });
+    askReminderPermission().catch(() => {});
     if (existing) router.back();
     else router.replace({ pathname: '/detail/[id]', params: { id: draft.id } });
   };
@@ -40,10 +46,22 @@ export default function Edit() {
   const del = () => {
     if (!confirmDel) return setConfirmDel(true);
     deleteCountdown(draft.id);
+    deletePhoto(draft.photo);
     router.dismissTo('/');
   };
 
   const paywall = (reason: string) => router.push({ pathname: '/paywall', params: { reason } });
+
+  const togglePhoto = async () => {
+    if (!pro) return paywall('Use your own photos as countdown backgrounds with Pro.');
+    if (draft.photo) return set('photo', null);
+    try {
+      const uri = await pickPhoto(draft.id, null);
+      if (uri) set('photo', uri);
+    } catch {
+      Alert.alert('That photo could not be used. Please try another one.');
+    }
+  };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
@@ -160,14 +178,64 @@ export default function Edit() {
               </View>
               <Toggle label="Repeat every year" color={accent} on={draft.repeat} onPress={() => set('repeat', !draft.repeat)} />
             </Row>
-            <Row last>
+            <Row>
               <View style={{ flex: 1, gap: 2 }}>
                 <T>Count “days since” after</T>
                 <T style={{ fontSize: 13, color: c.sub }}>Keep counting once the date has passed</T>
               </View>
               <Toggle label="Count days since after the date" color={accent} on={draft.since} onPress={() => set('since', !draft.since)} />
             </Row>
+            <Row last>
+              <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <T>Photo background</T>
+                  {!pro && <ProBadge />}
+                </View>
+                <T style={{ fontSize: 13, color: c.sub }}>{draft.photo ? 'Tap the switch to remove it' : 'Use a photo from your library'}</T>
+              </View>
+              <Toggle label="Photo background" color={accent} on={!!draft.photo} onPress={togglePhoto} />
+            </Row>
           </Card>
+        </View>
+
+        <View>
+          <SectionLabel>REMINDERS</SectionLabel>
+          {!pro ? (
+            <Card>
+              <Row>
+                <T style={{ flex: 1 }}>On the day</T>
+                <T style={{ color: c.sub }}>9:00 am</T>
+              </Row>
+              <Row>
+                <T style={{ flex: 1 }}>The day before</T>
+                <T style={{ color: c.sub }}>9:00 am</T>
+              </Row>
+              <Pressable accessibilityRole="button" onPress={() => paywall('Choose your own reminder times, plus one week before, with Pro.')}>
+                <Row last>
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <T>Choose your own times</T>
+                    <ProBadge />
+                  </View>
+                  <ChevronIcon color={c.sub} />
+                </Row>
+              </Pressable>
+            </Card>
+          ) : (
+            <Card>
+              <Row>
+                <T style={{ flex: 1 }}>On the day</T>
+                <DateTimeField mode="time" label="Reminder on the day" value={draft.rDay} onChange={(v) => set('rDay', v)} />
+              </Row>
+              <Row>
+                <T style={{ flex: 1 }}>The day before</T>
+                <DateTimeField mode="time" label="Reminder the day before" value={draft.rBefore} onChange={(v) => set('rBefore', v)} />
+              </Row>
+              <Row last>
+                <T style={{ flex: 1 }}>One week before</T>
+                <Toggle label="Remind one week before" color={accent} on={draft.rWeek} onPress={() => set('rWeek', !draft.rWeek)} />
+              </Row>
+            </Card>
+          )}
         </View>
 
         {existing && (

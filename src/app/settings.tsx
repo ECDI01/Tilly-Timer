@@ -1,15 +1,47 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { setAlternateAppIcon, supportsAlternateIcons } from 'expo-alternate-app-icons';
+import { DateTimeField } from '@/components/DateTimeField';
+import { restore, TEST_MODE } from '@/lib/purchases';
+import { fmtTime } from '@/lib/time';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon, Card, CheckIcon, ChevronIcon, F, IconButton, ProBadge, Row, SectionLabel, ShieldIcon, T, Toggle } from '@/components/ui';
-import { useStore } from '@/lib/store';
+import { AppIconArt, BackIcon, Card, CheckIcon, ChevronIcon, F, IconButton, LockIcon, ProBadge, Row, SectionLabel, ShieldIcon, T, Toggle } from '@/components/ui';
+import { useStore, type IconId } from '@/lib/store';
 import { GOLD, GOLD_TEXT } from '@/lib/themes';
 
 export default function Settings() {
   const { c, dark, pro, settings, updateSettings } = useStore();
   const insets = useSafeAreaInsets();
+  const paywall = (reason: string) => router.push({ pathname: '/paywall', params: { reason } });
+
+  const ICONS: { id: IconId; name: string; bg: string; fg: string; native: string | null }[] = [
+    { id: 'default', name: 'White', bg: '#FFFFFF', fg: '#0B0B0F', native: null },
+    { id: 'black', name: 'Black', bg: '#0B0B0F', fg: '#FFFFFF', native: 'IconBlack' },
+    { id: 'navy', name: 'Navy', bg: '#1E3A8A', fg: '#FFFFFF', native: 'IconNavy' },
+    { id: 'cream', name: 'Cream', bg: '#F6F0E1', fg: '#0B0B0F', native: 'IconCream' },
+  ];
+  const chooseIcon = async (ic: (typeof ICONS)[number]) => {
+    if (!pro && ic.id !== 'default') return paywall('Choose a different app icon with Pro.');
+    if (ic.id === settings.icon) return;
+    try {
+      if (Platform.OS !== 'web' && supportsAlternateIcons) await setAlternateAppIcon(ic.native);
+      updateSettings({ icon: ic.id });
+      if (Platform.OS === 'android') Alert.alert('App icon changed', 'Your new icon can take a few seconds to appear on your Home Screen.');
+    } catch {
+      Alert.alert('The app icon could not be changed on this phone.');
+    }
+  };
+
+  const doRestore = async () => {
+    const r = await restore();
+    if (r === null) Alert.alert('Restore purchases', 'Test mode: there are no real purchases to restore yet.');
+    else if (r) {
+      updateSettings({ purchasedPro: true });
+      Alert.alert('Pro restored', 'Welcome back! Everything is unlocked.');
+    } else Alert.alert('Nothing to restore', 'No Pro purchase was found for this store account.');
+  };
 
   const seg = (label: string, on: boolean, onPress: () => void) => (
     <Pressable
@@ -41,7 +73,7 @@ export default function Settings() {
             <Text style={{ color: '#C9C9D1', fontFamily: F.regular, fontSize: 15, lineHeight: 22 }}>
               Unlimited countdowns and alarms, every theme, all 10 alarm sounds, sleep mode, photo backgrounds and all widget sizes.
             </Text>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'Unlock everything Tilly Timer can do.' } })} style={{ minHeight: 50, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => paywall('Unlock everything Tilly Timer can do.')} style={{ minHeight: 50, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: '#111', fontFamily: F.bold, fontSize: 16 }}>See plans</Text>
             </Pressable>
           </View>
@@ -66,8 +98,67 @@ export default function Settings() {
         </View>
 
         <View>
+          <SectionLabel>APP ICON</SectionLabel>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {ICONS.map((ic) => {
+              const locked = !pro && ic.id !== 'default';
+              const on = settings.icon === ic.id;
+              return (
+                <Pressable key={ic.id} accessibilityRole="button" accessibilityLabel={ic.name + ' app icon' + (locked ? ', Pro only' : '')} accessibilityState={{ selected: on }} onPress={() => chooseIcon(ic)} style={{ width: '23%', alignItems: 'center', gap: 6 }}>
+                  <View style={{ padding: 3, borderRadius: 20, borderWidth: 2, borderColor: on ? c.text : 'transparent' }}>
+                    <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.line }}>
+                      <AppIconArt size={58} bg={ic.bg} fg={ic.fg} />
+                    </View>
+                    {locked && (
+                      <View style={{ position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFC83D', alignItems: 'center', justifyContent: 'center' }}>
+                        <LockIcon color="#1A1400" size={12} />
+                      </View>
+                    )}
+                  </View>
+                  <T style={{ fontSize: 13 }}>{ic.name}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View>
+          <SectionLabel>NOTIFICATIONS</SectionLabel>
+          <Card>
+            {pro ? (
+              <Row last>
+                <T style={{ flex: 1 }}>Default reminder time</T>
+                <DateTimeField mode="time" label="Default reminder time" value={settings.remindDefault} onChange={(v) => updateSettings({ remindDefault: v })} />
+              </Row>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => paywall('Choose your own reminder times with Pro.')}>
+                <Row last>
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <T>Default reminder time</T>
+                    <ProBadge />
+                  </View>
+                  <T style={{ color: c.sub }}>{fmtTime('09:00')}</T>
+                </Row>
+              </Pressable>
+            )}
+          </Card>
+        </View>
+
+        <View>
           <SectionLabel>MORE</SectionLabel>
           <Card>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/widgets')}>
+              <Row>
+                <T style={{ flex: 1 }}>Home Screen widgets</T>
+                <ChevronIcon color={c.sub} />
+              </Row>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={doRestore}>
+              <Row>
+                <T style={{ flex: 1 }}>Restore purchases</T>
+                <ChevronIcon color={c.sub} />
+              </Row>
+            </Pressable>
             <Pressable accessibilityRole="button" onPress={() => { updateSettings({ onboarded: false }); router.dismissTo('/'); }}>
               <Row last>
                 <T style={{ flex: 1 }}>Show welcome screens again</T>
@@ -77,18 +168,20 @@ export default function Settings() {
           </Card>
         </View>
 
+        {TEST_MODE && (
         <View>
-          <SectionLabel>TEST BUILD ONLY</SectionLabel>
+          <SectionLabel>TEST MODE ONLY</SectionLabel>
           <Card>
             <Row last>
               <View style={{ flex: 1, gap: 2 }}>
                 <T>Pretend I have Pro</T>
-                <T style={{ fontSize: 13, color: c.sub }}>Switch between the Free and Pro versions. Removed before launch.</T>
+                <T style={{ fontSize: 13, color: c.sub }}>Switch between Free and Pro. Disappears once real purchases are set up.</T>
               </View>
               <Toggle label="Pretend I have Pro" color={GOLD} on={settings.testerPro} onPress={() => updateSettings({ testerPro: !settings.testerPro })} />
             </Row>
           </Card>
         </View>
+        )}
 
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingHorizontal: 4 }}>
           <ShieldIcon color="#16A34A" />
@@ -96,7 +189,7 @@ export default function Settings() {
             <Text style={{ color: c.text, fontFamily: F.semibold }}>Your data stays on this phone.</Text> No account, no servers, no tracking. Deleting the app deletes your countdowns.
           </Text>
         </View>
-        <T style={{ textAlign: 'center', fontSize: 12, color: c.sub }}>Tilly Timer {Constants.expoConfig?.version ?? '1.0.0'} (test build)</T>
+        <T style={{ textAlign: 'center', fontSize: 12, color: c.sub }}>Tilly Timer {Constants.expoConfig?.version ?? '1.0.0'} </T>
       </ScrollView>
     </View>
   );

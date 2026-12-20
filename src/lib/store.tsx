@@ -1,70 +1,121 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
+import { initPurchases, TEST_MODE } from './purchases';
 import { DARK, LIGHT, type Palette } from './themes';
-import type { Countdown } from './time';
+import type { Alarm, Countdown } from './time';
 
 // Everything is saved on this phone only. No accounts, servers or tracking.
-const KEY = 'tilly-timer/v1';
+export const STORAGE_KEY = 'tilly-timer/v1';
 
-type Settings = {
+export type IconId = 'default' | 'black' | 'navy' | 'cream';
+
+export type Settings = {
   onboarded: boolean;
   appearance: 'light' | 'dark' | null; // null = follow the phone
-  testerPro: boolean; // TEST BUILDS ONLY: pretend to have Pro. Replaced by real purchases in stage 5.
+  testerPro: boolean; // TEST MODE ONLY: pretend to have Pro (until RevenueCat keys are added)
+  purchasedPro: boolean; // last known Pro status from the store
+  remindDefault: string; // Pro: default reminder time for new countdowns
+  widgetId: string | null; // countdown shown on the Home Screen widget
+  icon: IconId;
+  songUri: string | null; // Pro: the person's own alarm song (copied into the app)
+  songName: string;
 };
 
-type Saved = { items: Countdown[]; settings: Settings };
+export type Saved = { items: Countdown[]; alarms: Alarm[]; settings: Settings };
 
-const DEFAULTS: Saved = { items: [], settings: { onboarded: false, appearance: null, testerPro: false } };
+const DEFAULT_SETTINGS: Settings = {
+  onboarded: false, appearance: null, testerPro: false, purchasedPro: false,
+  remindDefault: '09:00', widgetId: null, icon: 'default', songUri: null, songName: '',
+};
+
+/** Fill in anything missing from older saved data. */
+export function normalise(raw: Partial<Saved> | null): Saved {
+  const settings = { ...DEFAULT_SETTINGS, ...(raw?.settings ?? {}) };
+  const items = ((raw?.items ?? []) as Partial<Countdown>[]).map((cd) => ({
+    rDay: '09:00', rBefore: '09:00', rWeek: false, photo: null, ...cd,
+  })) as Countdown[];
+  return { items, alarms: raw?.alarms ?? [], settings };
+}
+
+export async function loadSaved(): Promise<Saved> {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    return normalise(raw ? JSON.parse(raw) : null);
+  } catch {
+    return normalise(null);
+  }
+}
+
+export const isPro = (s: Settings) => s.purchasedPro || (TEST_MODE && s.testerPro);
 
 type Store = {
   ready: boolean;
   items: Countdown[];
+  alarms: Alarm[];
   settings: Settings;
   pro: boolean;
   dark: boolean;
   c: Palette;
   saveCountdown: (cd: Countdown) => void;
   deleteCountdown: (id: string) => void;
+  saveAlarm: (a: Alarm) => void;
+  deleteAlarm: (id: string) => void;
+  setAlarms: (fn: (a: Alarm[]) => Alarm[]) => void;
   updateSettings: (patch: Partial<Settings>) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<Saved>(DEFAULTS);
+  const [data, setData] = useState<Saved>(normalise(null));
   const [ready, setReady] = useState(false);
   const loaded = useRef(false);
   const scheme = useColorScheme();
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => {
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<Saved>;
-          setData({ items: parsed.items ?? [], settings: { ...DEFAULTS.settings, ...(parsed.settings ?? {}) } });
-        }
-      })
-      .catch(() => {})
+    loadSaved()
+      .then(setData)
       .finally(() => {
         loaded.current = true;
         setReady(true);
+        initPurchases((pro) => setData((d) => (d.settings.purchasedPro === pro ? d : { ...d, settings: { ...d.settings, purchasedPro: pro } })));
       });
   }, []);
 
   useEffect(() => {
-    if (loaded.current) AsyncStorage.setItem(KEY, JSON.stringify(data)).catch(() => {});
+    if (loaded.current) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {});
   }, [data]);
 
   const saveCountdown = useCallback((cd: Countdown) => {
     setData((d) => {
       const exists = d.items.some((x) => x.id === cd.id);
-      return { ...d, items: exists ? d.items.map((x) => (x.id === cd.id ? cd : x)) : [...d.items, cd] };
+      const items = exists ? d.items.map((x) => (x.id === cd.id ? cd : x)) : [...d.items, cd];
+      return { ...d, items };
     });
   }, []);
 
   const deleteCountdown = useCallback((id: string) => {
-    setData((d) => ({ ...d, items: d.items.filter((x) => x.id !== id) }));
+    setData((d) => ({
+      ...d,
+      items: d.items.filter((x) => x.id !== id),
+      settings: d.settings.widgetId === id ? { ...d.settings, widgetId: null } : d.settings,
+    }));
+  }, []);
+
+  const saveAlarm = useCallback((a: Alarm) => {
+    setData((d) => {
+      const exists = d.alarms.some((x) => x.id === a.id);
+      return { ...d, alarms: exists ? d.alarms.map((x) => (x.id === a.id ? a : x)) : [...d.alarms, a] };
+    });
+  }, []);
+
+  const deleteAlarm = useCallback((id: string) => {
+    setData((d) => ({ ...d, alarms: d.alarms.filter((x) => x.id !== id) }));
+  }, []);
+
+  const setAlarms = useCallback((fn: (a: Alarm[]) => Alarm[]) => {
+    setData((d) => ({ ...d, alarms: fn(d.alarms) }));
   }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
@@ -77,15 +128,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ready,
       items: data.items,
+      alarms: data.alarms,
       settings: data.settings,
-      pro: data.settings.testerPro,
+      pro: isPro(data.settings),
       dark,
       c: dark ? DARK : LIGHT,
       saveCountdown,
       deleteCountdown,
+      saveAlarm,
+      deleteAlarm,
+      setAlarms,
       updateSettings,
     }),
-    [ready, data, dark, saveCountdown, deleteCountdown, updateSettings],
+    [ready, data, dark, saveCountdown, deleteCountdown, saveAlarm, deleteAlarm, setAlarms, updateSettings],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

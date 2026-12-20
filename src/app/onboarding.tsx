@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { F, Num, PrimaryButton, T } from '@/components/ui';
+import { askReminderPermission } from '@/lib/reminders';
 import { useNow, useStore } from '@/lib/store';
 import { info } from '@/lib/time';
 
@@ -20,6 +21,7 @@ export default function Onboarding() {
 
   const finish = () => {
     updateSettings({ onboarded: true });
+    askReminderPermission().catch(() => {});
     router.replace('/');
   };
   const next = () => (slide < 2 ? setSlide(slide + 1) : finish());

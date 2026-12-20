@@ -18,7 +18,16 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.eastcoastdigital.tillytimer"
+      "package": "com.eastcoastdigital.tillytimer",
+      "permissions": [
+        "com.android.vending.BILLING"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_SETTINGS",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,11 +47,104 @@
             "backgroundColor": "#0B0B0F"
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icons/notification-icon.png",
+          "color": "#DC2626"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tilly Timer uses your photos only for countdown backgrounds you choose.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "CountdownSmall",
+              "label": "Tilly Timer",
+              "description": "Your chosen countdown",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen|keyguard"
+            },
+            {
+              "name": "CountdownMedium",
+              "label": "Tilly Timer (medium)",
+              "description": "Your countdown with its date (Pro)",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen|keyguard"
+            },
+            {
+              "name": "CountdownLarge",
+              "label": "Tilly Timer (large)",
+              "description": "Your next five countdowns (Pro)",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "IconBlack",
+            "ios": "./assets/icons/icon-black.png",
+            "android": {
+              "foregroundImage": "./assets/icons/icon-black-foreground.png",
+              "backgroundColor": "#0B0B0F"
+            }
+          },
+          {
+            "name": "IconNavy",
+            "ios": "./assets/icons/icon-navy.png",
+            "android": {
+              "foregroundImage": "./assets/icons/icon-navy-foreground.png",
+              "backgroundColor": "#1E3A8A"
+            }
+          },
+          {
+            "name": "IconCream",
+            "ios": "./assets/icons/icon-cream.png",
+            "android": {
+              "foregroundImage": "./assets/icons/icon-cream-foreground.png",
+              "backgroundColor": "#F6F0E1"
+            }
+          }
+        ]
       ]
     ],
     "scheme": "tillytimer",
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "revenueCat": {
+        "androidApiKey": "",
+        "iosApiKey": "",
+        "entitlement": "pro"
+      }
     }
   }
 }

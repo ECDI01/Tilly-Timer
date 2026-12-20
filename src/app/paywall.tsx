@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { F } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { buy as buyPlan, loadPrices, restore, TEST_MODE, type PlanPrices } from '@/lib/purchases';
 import { GOLD, GOLD_TEXT } from '@/lib/themes';
 
 // Prices and wording match the approved preview. Real purchases (RevenueCat) arrive in stage 5.
@@ -30,16 +31,47 @@ export default function Paywall() {
   const { updateSettings } = useStore();
   const insets = useSafeAreaInsets();
   const [plan, setPlan] = useState<(typeof PLANS)[number]['id']>('yearly');
+  const [prices, setPrices] = useState<PlanPrices>({});
+  const [busy, setBusy] = useState(false);
 
-  const cta = plan === 'yearly' ? 'Start my free week' : plan === 'monthly' ? 'Subscribe for $2.99/month' : 'Buy once for $29.99';
+  useEffect(() => {
+    loadPrices().then(setPrices);
+  }, []);
+
+  const price = (id: (typeof PLANS)[number]['id']) => prices[id] ?? PLANS.find((p) => p.id === id)!.price;
+  const cta = plan === 'yearly' ? 'Start my free week' : plan === 'monthly' ? `Subscribe for ${price('monthly')}/month` : `Buy once for ${price('lifetime')}`;
   const fine =
     (plan === 'lifetime' ? 'One-off payment. No subscription.' : 'Cancel anytime in your App Store or Google Play settings.') +
-    ' Prices in AUD. This is a test build, so no payment is taken.';
+    (TEST_MODE ? ' Test mode: no payment is taken.' : prices.yearly ? '' : ' Prices in AUD.');
 
-  const buy = () => {
-    updateSettings({ testerPro: true });
-    router.back();
-    setTimeout(() => Alert.alert('Welcome to Pro!', 'Test build only, no payment taken. You can switch Pro off again in Settings.'), 300);
+  const buy = async () => {
+    if (busy) return;
+    if (TEST_MODE) {
+      updateSettings({ testerPro: true });
+      router.back();
+      setTimeout(() => Alert.alert('Welcome to Pro!', 'Test mode only, no payment taken. You can switch Pro off again in Settings.'), 300);
+      return;
+    }
+    setBusy(true);
+    const res = await buyPlan(plan);
+    setBusy(false);
+    if (res === 'pro') {
+      updateSettings({ purchasedPro: true });
+      router.back();
+      setTimeout(() => Alert.alert('Welcome to Pro!', 'Thanks for supporting Tilly Timer. Everything is unlocked.'), 300);
+    } else if (res === 'error') {
+      Alert.alert('Purchase didn’t go through', 'Nothing was charged. Please check your connection and try again.');
+    }
+  };
+
+  const doRestore = async () => {
+    const r = await restore();
+    if (r === null) Alert.alert('Restore purchases', 'Test mode: there are no real purchases to restore yet.');
+    else if (r) {
+      updateSettings({ purchasedPro: true });
+      Alert.alert('Pro restored', 'Welcome back! Everything is unlocked.');
+      router.back();
+    } else Alert.alert('Nothing to restore', 'No Pro purchase was found for this store account.');
   };
 
   return (
@@ -84,9 +116,9 @@ export default function Paywall() {
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 16 }}>{p.name}</Text>
-                <Text style={{ color: '#B5B5BF', fontFamily: F.regular, fontSize: 13 }}>{p.note}</Text>
+                <Text style={{ color: '#B5B5BF', fontFamily: F.regular, fontSize: 13 }}>{p.id === 'yearly' && prices.yearly ? `7-day free trial, then ${prices.yearly}/year` : p.note}</Text>
               </View>
-              <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 17 }}>{p.price}</Text>
+              <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 17 }}>{price(p.id)}</Text>
               {'badge' in p && (
                 <View style={{ position: 'absolute', top: -11, right: 14, backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
                   <Text style={{ color: GOLD_TEXT, fontFamily: F.bold, fontSize: 10, letterSpacing: 0.4 }}>{p.badge}</Text>
@@ -98,11 +130,11 @@ export default function Paywall() {
       </View>
 
       <Pressable accessibilityRole="button" onPress={buy} style={({ pressed }) => ({ minHeight: 56, borderRadius: 18, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-        <Text style={{ color: GOLD_TEXT, fontFamily: F.bold, fontSize: 17 }}>{cta}</Text>
+        <Text style={{ color: GOLD_TEXT, fontFamily: F.bold, fontSize: 17 }}>{busy ? 'One moment…' : cta}</Text>
       </Pressable>
       <Text style={{ color: '#A1A1AA', fontFamily: F.regular, fontSize: 12, lineHeight: 17, textAlign: 'center' }}>{fine}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4 }}>
-        <Pressable accessibilityRole="button" onPress={() => Alert.alert('Restore purchases', 'This will work once real purchases are added in a later test build.')} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" onPress={doRestore} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
           <Text style={{ color: '#C9C9D1', fontSize: 13, textDecorationLine: 'underline', fontFamily: F.regular }}>Restore purchases</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>

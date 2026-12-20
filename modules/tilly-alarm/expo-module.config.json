@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "apple"],
+  "apple": {
+    "modules": ["TillyAlarmModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.tillyalarm.TillyAlarmModule"]
+  }
+}

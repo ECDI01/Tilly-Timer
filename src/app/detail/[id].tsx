@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, View } from 'react-native';
+import { Alert, ImageBackground, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, F, Num } from '@/components/ui';
 import { useNow, useStore } from '@/lib/store';
 import { themeFg, themeHex } from '@/lib/themes';
-import { parts, target } from '@/lib/time';
+import { fmtTime, parts, target } from '@/lib/time';
 
 export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { items } = useStore();
+  const { items, pro, settings, updateSettings } = useStore();
   const now = useNow(1000);
   const insets = useSafeAreaInsets();
   const cd = items.find((x) => x.id === id);
@@ -24,7 +24,18 @@ export default function Detail() {
   }
 
   const bg = themeHex(cd.theme);
-  const fg = themeFg(cd.theme);
+  const fg = cd.photo ? '#FFFFFF' : themeFg(cd.theme);
+  const onWidget = settings.widgetId === cd.id || (!settings.widgetId && items.length === 1);
+  const pinWidget = () => {
+    updateSettings({ widgetId: cd.id });
+    if (Platform.OS === 'android') Alert.alert('Showing on your widget', 'To add the widget, touch and hold an empty spot on your Home Screen, tap Widgets, then find Tilly Timer.');
+  };
+  const infoRow = (label: string, value: string, last?: boolean) => (
+    <View style={{ minHeight: 46, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.14)' }}>
+      <Text numberOfLines={1} style={{ color: fg, fontSize: 15, fontFamily: F.regular, flexShrink: 1 }}>{label}</Text>
+      <Text numberOfLines={1} style={{ color: fg, fontSize: 15, fontFamily: F.semibold }}>{value}</Text>
+    </View>
+  );
   const t = target(cd, now);
   const diff = t ? t.getTime() - now : 0;
   const p = parts(diff);
@@ -48,7 +59,12 @@ export default function Detail() {
 
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <StatusBar style={lightText ? 'light' : 'dark'} />
+      {!!cd.photo && (
+        <ImageBackground source={{ uri: cd.photo }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
+        </ImageBackground>
+      )}
+      <StatusBar style={lightText || cd.photo ? 'light' : 'dark'} />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back to list" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
           <BackIcon color={fg} />
@@ -58,7 +74,7 @@ export default function Detail() {
         </Pressable>
       </View>
 
-      <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: insets.bottom + 36, justifyContent: 'space-between', gap: 16 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: insets.bottom + 24, justifyContent: 'space-between', gap: 12 }}>
         <View style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 }}>
             <Text style={{ fontSize: 32 }}>{cd.emoji}</Text>
@@ -69,7 +85,7 @@ export default function Detail() {
         </View>
 
         <View style={{ alignItems: 'center', gap: 2 }}>
-          <Num fit style={{ color: fg, fontSize: 116, lineHeight: 116 }}>{p.days}</Num>
+          <Num fit style={{ color: fg, fontSize: 104, lineHeight: 108 }}>{p.days}</Num>
           <Text style={{ color: fg, opacity: 0.92, fontSize: 20, fontFamily: F.semibold }}>{daysLabel}</Text>
         </View>
 
@@ -80,12 +96,15 @@ export default function Detail() {
         </View>
 
         <View style={{ borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.16)' }}>
-          <View style={{ minHeight: 46, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: fg, fontSize: 15, fontFamily: F.regular }}>Repeats</Text>
-            <Text style={{ color: fg, fontSize: 15, fontFamily: F.semibold }}>{cd.repeat ? 'Every year' : 'Never'}</Text>
-          </View>
+          {infoRow('Repeats', cd.repeat ? 'Every year' : 'Never')}
+          {infoRow('Reminder on the day', fmtTime(pro ? cd.rDay : '09:00'))}
+          {infoRow('Day before', fmtTime(pro ? cd.rBefore : '09:00'), true)}
         </View>
-      </View>
+
+        <Pressable accessibilityRole="button" onPress={pinWidget} style={{ minHeight: 54, borderRadius: 18, backgroundColor: fg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: cd.photo ? '#0B0B0F' : bg, fontFamily: F.bold, fontSize: 16 }}>{onWidget ? 'Showing on your widget ✓' : 'Show on my widget'}</Text>
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }
