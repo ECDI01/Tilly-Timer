@@ -20,6 +20,7 @@ export type Settings = {
   icon: IconId;
   songUri: string | null; // Pro: the person's own alarm song (copied into the app)
   songName: string;
+  lockScreen: boolean; // Pro, Android: keep the widget countdown in a quiet Lock Screen notification
 };
 
 export type Saved = { items: Countdown[]; alarms: Alarm[]; settings: Settings };
@@ -27,6 +28,7 @@ export type Saved = { items: Countdown[]; alarms: Alarm[]; settings: Settings };
 const DEFAULT_SETTINGS: Settings = {
   onboarded: false, appearance: null, testerPro: false, purchasedPro: false,
   remindDefault: '09:00', widgetId: null, icon: 'default', songUri: null, songName: '',
+  lockScreen: false,
 };
 
 /** Fill in anything missing from older saved data. */

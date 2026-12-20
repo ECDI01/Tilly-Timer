@@ -5,6 +5,7 @@ import { setAlternateAppIcon, supportsAlternateIcons } from 'expo-alternate-app-
 import { DateTimeField } from '@/components/DateTimeField';
 import { restore, TEST_MODE } from '@/lib/purchases';
 import { fmtTime } from '@/lib/time';
+import { askReminderPermission } from '@/lib/reminders';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIconArt, BackIcon, Card, CheckIcon, ChevronIcon, F, IconButton, LockIcon, ProBadge, Row, SectionLabel, ShieldIcon, T, Toggle } from '@/components/ui';
@@ -125,6 +126,32 @@ export default function Settings() {
         <View>
           <SectionLabel>NOTIFICATIONS</SectionLabel>
           <Card>
+            {Platform.OS === 'android' && (pro ? (
+              <Row>
+                <View style={{ flex: 1 }}>
+                  <T>Show countdown on Lock Screen</T>
+                  <T style={{ fontSize: 13, color: c.sub }}>Keeps your widget countdown in a quiet notification</T>
+                </View>
+                <Toggle
+                  label="Show countdown on Lock Screen"
+                  on={settings.lockScreen}
+                  onPress={async () => {
+                    if (!settings.lockScreen) await askReminderPermission();
+                    updateSettings({ lockScreen: !settings.lockScreen });
+                  }}
+                />
+              </Row>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => paywall('Keep your countdown on the Lock Screen with Pro.')}>
+                <Row>
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <T>Show countdown on Lock Screen</T>
+                    <ProBadge />
+                  </View>
+                  <LockIcon color={c.sub} />
+                </Row>
+              </Pressable>
+            ))}
             {pro ? (
               <Row last>
                 <T style={{ flex: 1 }}>Default reminder time</T>

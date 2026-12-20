@@ -28,7 +28,12 @@ class AlarmReceiver : BroadcastReceiver() {
       }
       AlarmScheduler.ACTION_STOP -> stopRinging(ctx)
       AlarmScheduler.ACTION_SNOOZE -> snoozeRinging(ctx, 9)
-      else -> AlarmScheduler.rescheduleAll(ctx) // phone restarted, app updated or clock changed
+      LockScreenCountdown.ACTION_REFRESH -> LockScreenCountdown.refresh(ctx)
+      else -> {
+        // Phone restarted, app updated or clock changed.
+        AlarmScheduler.rescheduleAll(ctx)
+        LockScreenCountdown.refresh(ctx)
+      }
     }
   }
 

@@ -14,6 +14,7 @@ declare class TillyAlarmModule extends NativeModule {
   setShowWhenLocked(enabled: boolean): void;
   previewSound(sound: string): void;
   stopPreview(): void;
+  setLockScreenCountdown(data: { name: string; emoji: string; date: string; time: string; repeat: boolean; since: boolean } | null): void;
 }
 
 // Optional so the app still opens where the native part isn't built in (e.g. web).

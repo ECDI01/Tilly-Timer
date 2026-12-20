@@ -105,7 +105,7 @@ export default function Widgets() {
         </View>
 
         <T style={{ fontSize: 13, color: c.sub, lineHeight: 19 }}>
-          Lock Screen: on Android 16 and newer you can also add the small and medium widgets to your lock screen. iPhone Lock Screen widgets will come with the iPhone version.
+          Lock Screen: Android phones do not show widgets on the lock screen like iPhones do. Instead, Pro can keep this countdown on your lock screen as a quiet notification. Turn it on in Settings, under Show countdown on Lock Screen.
         </T>
       </ScrollView>
     </View>

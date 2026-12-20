@@ -17,5 +17,6 @@ public class TillyAlarmModule: Module {
     Function("setShowWhenLocked") { (_: Bool) in }
     Function("previewSound") { (_: String) in }
     Function("stopPreview") {}
+    Function("setLockScreenCountdown") { (_: [String: Any]?) in }
   }
 }

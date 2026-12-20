@@ -100,6 +100,11 @@ class TillyAlarmModule : Module() {
 
     Function("stopPreview") { stopPreview() }
 
+    /** Pro: show this countdown on the lock screen (null removes it). */
+    Function("setLockScreenCountdown") { data: Map<String, Any?>? ->
+      LockScreenCountdown.set(context, data)
+    }
+
     OnDestroy { stopPreview() }
   }
 

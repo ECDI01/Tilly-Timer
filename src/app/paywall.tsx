@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -21,7 +21,7 @@ const PERKS = [
   'All 10 alarm sounds, your own songs and sleep mode',
   'All 15 colour themes',
   'Photo backgrounds',
-  'Every widget size, plus Lock Screen',
+  Platform.OS === 'ios' ? 'Every widget size, plus Lock Screen widgets' : 'All widget sizes, plus your countdown on the Lock Screen',
   'Choose your own reminder times',
   'Extra app icons',
 ];

@@ -1,10 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { alarmNative, syncAlarms } from '@/lib/alarms';
 import { syncReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
+import { sortCountdowns } from '@/lib/time';
 import { updateWidgets } from '@/lib/widgets';
 
 /** Keeps reminders, alarms and widgets in step with the saved data. Draws nothing. */
@@ -26,6 +27,19 @@ export function Sync() {
   useEffect(() => {
     if (ready) syncAlarms(alarms, pro, settings);
   }, [ready, alarms, pro, settings]);
+
+  // Android Pro: the widget countdown as a quiet notification on the Lock Screen.
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'android' || !alarmNative) return;
+    try {
+      const cd = pro && settings.lockScreen
+        ? items.find((x) => x.id === settings.widgetId) ?? sortCountdowns(items, Date.now())[0]?.cd
+        : undefined;
+      alarmNative.setLockScreenCountdown(
+        cd ? { name: cd.name, emoji: cd.emoji, date: cd.date, time: cd.time, repeat: cd.repeat, since: cd.since } : null,
+      );
+    } catch {}
+  }, [ready, items, pro, settings.lockScreen, settings.widgetId]);
 
   // When the app opens: show the ringing screen if an alarm is going off,
   // switch off one-time alarms that have rung, and refresh yearly reminders.
