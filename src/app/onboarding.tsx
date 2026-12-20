@@ -4,13 +4,14 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { F, Num, PrimaryButton, T } from '@/components/ui';
-import { useStore } from '@/lib/store';
+import { useNow, useStore } from '@/lib/store';
 import { info } from '@/lib/time';
 
 export default function Onboarding() {
   const { c, updateSettings } = useStore();
   const insets = useSafeAreaInsets();
   const [slide, setSlide] = useState(0);
+  const now = useNow(60000);
 
   const finish = () => {
     updateSettings({ onboarded: true });
@@ -18,7 +19,7 @@ export default function Onboarding() {
   };
   const next = () => (slide < 2 ? setSlide(slide + 1) : finish());
 
-  const xmas = info({ date: '2000-12-25', time: '', repeat: true, since: false }, Date.now());
+  const xmas = info({ date: '2000-12-25', time: '', repeat: true, since: false }, now);
   const xmasDays = xmas.dd === 0 ? '0' : xmas.big;
 
   const slides = [

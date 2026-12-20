@@ -99,7 +99,7 @@ export function useStore() {
 
 /** Current time, refreshed every `ms` milliseconds (for the live ticker). */
 export function useNow(ms = 1000) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const iv = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(iv);
