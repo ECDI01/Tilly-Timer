@@ -7,6 +7,7 @@ public class TillyAlarmModule: Module {
     Name("TillyAlarm")
     Function("setAlarms") { (_: [[String: Any]]) in }
     Function("getRinging") { () -> [String: Any]? in nil }
+    Function("getSnoozes") { () -> [[String: Any]] in [] }
     Function("stopRinging") {}
     Function("snoozeRinging") { (_: Int) in }
     Function("consumeFiredOnce") { () -> [String] in [] }

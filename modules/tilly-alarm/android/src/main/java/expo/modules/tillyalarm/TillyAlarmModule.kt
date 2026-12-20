@@ -35,6 +35,14 @@ class TillyAlarmModule : Module() {
       )
     }
 
+    /** Snoozed alarms still waiting to ring: [{ id, atMs }]. */
+    Function("getSnoozes") {
+      val now = System.currentTimeMillis()
+      AlarmStore.all(context)
+        .filter { it.id.endsWith(AlarmScheduler.SNOOZE_SUFFIX) && it.atMs > now }
+        .map { mapOf("id" to it.id.removeSuffix(AlarmScheduler.SNOOZE_SUFFIX), "atMs" to it.atMs.toDouble()) }
+    }
+
     Function("stopRinging") { AlarmReceiver.stopRinging(context) }
 
     Function("snoozeRinging") { minutes: Int -> AlarmReceiver.snoozeRinging(context, minutes) }

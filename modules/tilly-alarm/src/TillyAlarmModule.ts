@@ -4,6 +4,7 @@ import type { NativeAlarm, RingingAlarm } from './TillyAlarm.types';
 declare class TillyAlarmModule extends NativeModule {
   setAlarms(alarms: NativeAlarm[]): void;
   getRinging(): RingingAlarm | null;
+  getSnoozes(): { id: string; atMs: number }[];
   stopRinging(): void;
   snoozeRinging(minutes: number): void;
   consumeFiredOnce(): string[];

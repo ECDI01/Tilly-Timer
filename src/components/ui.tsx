@@ -7,6 +7,7 @@ import { useStore } from '@/lib/store';
 
 export const F = {
   num: 'SpaceGrotesk_700Bold',
+  light: 'Inter_300Light',
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',

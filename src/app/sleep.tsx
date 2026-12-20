@@ -3,19 +3,19 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
-import { AlarmIcon, F, MoonIcon, Num } from '@/components/ui';
-import { checkAlarmPermissions, scheduleTest } from '@/lib/alarms';
+import { AlarmIcon, F, MoonIcon } from '@/components/ui';
+import { alarmNative } from '@/lib/alarms';
 import { FREE_ALARM_LIMIT } from '@/lib/sounds';
 import { useNow, useStore } from '@/lib/store';
-import { ampm, hhmm, inText, nextAlarm, sortCountdowns } from '@/lib/time';
+import { ampm, hhmm, inText, nextAlarm } from '@/lib/time';
 
 /** A calm, dim bedside clock. Keeps the screen on at low brightness. */
 export default function Sleep() {
   useKeepAwake();
-  const { alarms, items, pro, settings } = useStore();
+  const { alarms, pro } = useStore();
   const insets = useSafeAreaInsets();
   const now = useNow(1000);
 
@@ -32,12 +32,15 @@ export default function Sleep() {
   const clock = ampm(hhmm(d));
   const na = nextAlarm(pro ? alarms : alarms.slice(0, FREE_ALARM_LIMIT), now);
   const naF = na ? ampm(na.a.time) : null;
-  const first = sortCountdowns(items, now).find((x) => x.i.dd >= 0);
 
-  const test = () => {
-    if (!checkAlarmPermissions()) return;
-    if (scheduleTest(alarms, pro, settings, alarms[0]?.sound ?? 'sunrise')) Alert.alert('Test alarm set', 'It will ring in about 5 seconds.');
-  };
+  // A snoozed alarm that is still waiting to ring (soonest first).
+  let snoozeAt: number | null = null;
+  try {
+    const list = alarmNative?.getSnoozes() ?? [];
+    snoozeAt = list.map((x) => x.atMs).filter((t) => t > now).sort((a, b) => a - b)[0] ?? null;
+  } catch {}
+  const left = snoozeAt ? Math.max(0, Math.ceil((snoozeAt - now) / 1000)) : 0;
+  const snoozeText = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000', paddingTop: insets.top + 48, paddingBottom: insets.bottom + 32, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'space-between' }}>
@@ -49,9 +52,9 @@ export default function Sleep() {
 
       <View style={{ alignItems: 'center', gap: 18 }}>
         <Text style={{ color: '#9A9AA3', fontSize: 15, fontFamily: F.regular }}>{d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-        <Text>
-          <Num style={{ color: '#D6D6DC', fontSize: 96 }}>{clock.time}</Num>
-          <Text style={{ color: '#D6D6DC', fontSize: 26, fontFamily: F.semibold }}> {clock.ampm}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#D6D6DC', fontSize: 72, fontFamily: F.light, fontVariant: ['tabular-nums'] }}>
+          {clock.time}
+          <Text style={{ color: '#D6D6DC', fontSize: 22, fontFamily: F.regular }}> {clock.ampm}</Text>
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#141418' }}>
           <AlarmIcon color="#C9C9D1" />
@@ -59,20 +62,17 @@ export default function Sleep() {
             {na && naF ? `Alarm ${naF.time} ${naF.ampm} · in ${inText(na.at.getTime() - now)}` : 'No alarm set'}
           </Text>
         </View>
-        {!!first && (
-          <Text style={{ color: '#9A9AA3', fontSize: 15, fontFamily: F.regular, textAlign: 'center' }}>
-            {first.cd.emoji} {first.cd.name} · {first.i.dd === 0 ? 'today!' : `${first.i.big} ${first.i.unit}`}
+        {!!snoozeAt && (
+          <Text style={{ color: '#C9C9D1', fontSize: 15, fontFamily: F.regular, textAlign: 'center' }}>
+            Snoozed · rings again in {snoozeText}
           </Text>
         )}
       </View>
 
       <View style={{ width: '100%', gap: 10 }}>
         <Text style={{ color: '#9A9AA3', fontSize: 13, lineHeight: 19, textAlign: 'center', marginBottom: 6, fontFamily: F.regular }}>
-          Keep your phone on charge overnight. Your alarm rings even if you leave sleep mode.
+          Keep your phone on charge overnight.
         </Text>
-        <Pressable accessibilityRole="button" onPress={test} style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: '#2A2A31', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#C9C9D1', fontFamily: F.semibold, fontSize: 15 }}>Test the alarm</Text>
-        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 50, borderRadius: 16, backgroundColor: '#1A1A1F', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: '#D6D6DC', fontFamily: F.semibold, fontSize: 15 }}>Exit sleep mode</Text>
         </Pressable>
